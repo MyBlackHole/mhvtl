@@ -662,12 +662,9 @@ static void update_drive_details(struct lu_phy_attr *lu) {
 				strncpy(dp->inq_product_sno, s, 10);
 				rmnl(dp->inq_product_sno, ' ', 10);
 			}
-			if (sscanf(b, " Product identification: %16c", s) > 0) {
-				/* sscanf does not NULL terminate */
-				/* 25 is len of ' Product identification: ' */
-				s[strlen(b) - 25] = '\0';
-				strncpy(dp->inq_product_id, s, 16);
-				dp->inq_product_id[16] = 0;
+			if (sscanf(b, " Product identification: %16[^\r\n]", s) == 1) {
+				snprintf(dp->inq_product_id, sizeof(dp->inq_product_id),
+						 "%.16s", s);
 				MHVTL_DBG(3, "id: \'%s\', inq_product_id: \'%s\'",
 						  s, dp->inq_product_id);
 			}
@@ -1241,12 +1238,9 @@ static int init_lu(struct lu_phy_attr *lu, unsigned minor, struct mhvtl_ctl *ctl
 				checkstrlen(s, SCSI_SN_LEN, linecount);
 				snprintf(lu->lu_serial_no, SCSI_SN_LEN, "%-14s", s);
 			}
-			if (sscanf(b, " Product identification: %16c", s) > 0) {
-				/* sscanf does not NULL terminate */
-				i	 = strlen(b) - 25; /* len of ' Product identification: ' */
-				s[i] = '\0';
-				snprintf(lu->product_id, PRODUCT_ID_LEN + 1, "%-16s", s);
-				sprintf(&lu->inquiry[16], "%-16s", s);
+			if (sscanf(b, " Product identification: %16[^\r\n]", s) == 1) {
+				snprintf(lu->product_id, sizeof(lu->product_id), "%-16.16s", s);
+				memcpy(&lu->inquiry[16], lu->product_id, PRODUCT_ID_LEN);
 			}
 			if (sscanf(b, " Product revision level: %s", s)) {
 				checkstrlen(s, PRODUCT_REV_LEN, linecount);

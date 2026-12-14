@@ -1913,13 +1913,10 @@ static int init_lu(struct lu_phy_attr *lu, unsigned minor, struct mhvtl_ctl *ctl
 				sprintf(lu->vendor_id, "%-8s", s);
 				sprintf(&lu->inquiry[8], "%-8s", s);
 			}
-			if (sscanf(b, " Product identification: %16c", s)) {
-				/* sscanf does not NULL terminate */
-				/* 25 is len of ' Product identification: ' */
-				s[strlen(b) - 25] = '\0';
+			if (sscanf(b, " Product identification: %17[^\r\n]", s) == 1) {
 				checkstrlen(s, PRODUCT_ID_LEN, linecount);
-				sprintf(lu->product_id, "%-16s", s);
-				sprintf(&lu->inquiry[16], "%-16s", s);
+				snprintf(lu->product_id, sizeof(lu->product_id), "%-16.16s", s);
+				memcpy(&lu->inquiry[16], lu->product_id, PRODUCT_ID_LEN);
 			}
 			if (sscanf(b, " Product revision level: %s", s)) {
 				checkstrlen(s, PRODUCT_REV_LEN, linecount);
